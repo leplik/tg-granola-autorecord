@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-14
+
+### Fixed
+
+- Recordings stop again when a call ends, with Granola 7.934. Granola moved its stop button: on the recorded note it is now in the note header, and on other pages it is in a floating recording indicator. The app finds the button in both places.
+
+### Changed
+
+- Checked against Granola 7.934.1.
+
 ## [1.0.1] - 2026-11-16
 
 ### Fixed
@@ -32,6 +42,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `doctor`, `monitor`, `enable`, `disable`, `restart`, `start`, `stop`, `test-notification` and `ax-dump` commands.
 - Signed and notarized universal build, GitHub Releases and a Homebrew cask.
 
-[Unreleased]: https://github.com/leplik/tg-granola-autorecord/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/leplik/tg-granola-autorecord/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/leplik/tg-granola-autorecord/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/leplik/tg-granola-autorecord/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/leplik/tg-granola-autorecord/releases/tag/v1.0.0
