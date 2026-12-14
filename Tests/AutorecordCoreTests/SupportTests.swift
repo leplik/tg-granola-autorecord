@@ -113,6 +113,37 @@ final class StopButtonMatcherTests: XCTestCase {
         XCTAssertEqual(StopButtonMatcher.pick(candidates), 1)
     }
 
+    /// Granola 7.934 names the stop button of its meeting control through aria-label, which is AXDescription.
+    func testMatchesMeetingControlStopButton() {
+        let candidates = [
+            StopButtonCandidate(button: AXButtonInfo(label: "Transcription settings"), siblingClasses: []),
+            StopButtonCandidate(button: AXButtonInfo(label: "Stop transcription"), siblingClasses: []),
+        ]
+        XCTAssertEqual(StopButtonMatcher.pick(candidates), 1)
+        XCTAssertFalse(StopButtonMatcher.hasStopLabel(AXButtonInfo(label: "Transcription settings")))
+        XCTAssertFalse(StopButtonMatcher.hasStopLabel(AXButtonInfo(title: "Stop")))
+    }
+
+    /// Granola 7.934 shows a floating recording indicator while its window is on another page.
+    private let indicatorStopClasses = ["relative", "flex", "size-6", "items-center", "justify-center", "rounded-full", "text-white/80", "hover:bg-oats-off-white-a6", "hover:text-white"]
+    private let indicatorSiblingClasses: Set<String> = ["absolute", "inset-0", "rounded-full", "bg-surface-tooltip", "flex", "h-8", "pl-2.5", "relative", "ml-2", "text-ink-secondary-strong-inverse-static"]
+
+    func testMatchesFloatingIndicatorStopButton() {
+        let candidates = [
+            StopButtonCandidate(button: AXButtonInfo(label: "Sidebar"), siblingClasses: []),
+            StopButtonCandidate(button: AXButtonInfo(classes: indicatorStopClasses), siblingClasses: indicatorSiblingClasses),
+        ]
+        XCTAssertTrue(StopButtonMatcher.hasStopButtonClasses(candidates[1].button))
+        XCTAssertEqual(StopButtonMatcher.pick(candidates), 1)
+    }
+
+    func testIgnoresIndicatorLookalikeOutsideTheIndicator() {
+        let elsewhere = StopButtonCandidate(button: AXButtonInfo(classes: indicatorStopClasses), siblingClasses: ["bg-surface-tooltip"])
+        let named = StopButtonCandidate(button: AXButtonInfo(label: "Close", classes: indicatorStopClasses), siblingClasses: indicatorSiblingClasses)
+        XCTAssertNil(StopButtonMatcher.pick([elsewhere]))
+        XCTAssertNil(StopButtonMatcher.pick([named]))
+    }
+
     func testLabelMatchingIsCaseInsensitiveAndChecksAllNames() {
         XCTAssertTrue(StopButtonMatcher.hasStopLabel(AXButtonInfo(title: "STOP TRANSCRIBING")))
         XCTAssertTrue(StopButtonMatcher.hasStopLabel(AXButtonInfo(label: "Stop transcript")))

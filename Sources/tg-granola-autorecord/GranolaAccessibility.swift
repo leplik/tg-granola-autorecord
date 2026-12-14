@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 import AutorecordCore
 
-/// Finds and presses Granola's "Stop transcript" button through the Accessibility API.
+/// Finds and presses Granola's stop button through the Accessibility API.
 enum GranolaAccessibility {
     /// Seconds any single Accessibility call may wait for Granola.
     private static let messagingTimeout: Float = 2

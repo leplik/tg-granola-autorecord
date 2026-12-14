@@ -32,21 +32,30 @@ public struct StopButtonCandidate: Equatable, Sendable {
     }
 }
 
-/// Decides which button in Granola's note view is "Stop transcript".
+/// Decides which button in Granola's note view stops the transcript.
 ///
-/// Granola renders it as an icon-only button whose "Stop transcript" text lives in a hover tooltip,
-/// so today it has no accessible name. The matcher accepts a button whose whole label is exactly
-/// "Stop transcript" or "Stop transcribing", in case Granola adds one, and otherwise falls back to the
-/// button's Tailwind classes next to the transcript pill.
+/// Since Granola 7.934 the meeting control in the note header has an icon-only stop button with the
+/// accessible name "Stop transcription". Older builds render the button without a name, with its
+/// "Stop transcript" text in a hover tooltip. The matcher accepts a button whose whole label is exactly
+/// "Stop transcription", "Stop transcript" or "Stop transcribing", and otherwise falls back to Tailwind
+/// classes. Two shapes match structurally:
 ///
-/// The Resume, Start now and Retry buttons take the same place in the pill and have the same classes,
+/// - the trailing button of the old transcript pill, next to the pill's waveform button;
+/// - the stop button of the floating recording indicator, which Granola 7.934 shows while its window
+///   is on another page than the recorded note. That button has no name either.
+///
+/// The Resume, Start now and Retry buttons take the same place in the old pill and have the same classes,
 /// but they show text. A structural match must therefore have no name, so a stop never presses Resume.
 public enum StopButtonMatcher {
-    static let labelNeedles = ["stop transcript", "stop transcribing"]
+    static let labelNeedles = ["stop transcription", "stop transcript", "stop transcribing"]
     /// Classes of the trailing half of the transcript pill (`joined: "trailing"`).
     static let stopButtonClasses: Set<String> = ["min-w-10", "pr-[3px]", "pl-0"]
     /// Class of the leading half, the show/hide transcript button with the waveform.
     static let transcriptPillClass = "min-w-[48px]"
+    /// Classes of the stop button in the floating recording indicator.
+    static let indicatorStopClasses: Set<String> = ["size-6", "rounded-full", "text-white/80", "hover:text-white"]
+    /// Classes of the indicator's dark background and of its note title, next to the stop button.
+    static let indicatorClasses: Set<String> = ["bg-surface-tooltip", "text-ink-secondary-strong-inverse-static"]
 
     /// Exact, case-insensitive match, so a note titled "Why we stop transcribing" never counts.
     public static func hasStopLabel(_ button: AXButtonInfo) -> Bool {
@@ -58,13 +67,18 @@ public enum StopButtonMatcher {
 
     /// Cheap pre-check on the button alone, before its siblings are read.
     public static func hasStopButtonClasses(_ button: AXButtonInfo) -> Bool {
-        stopButtonClasses.isSubset(of: Set(button.classes))
+        let classes = Set(button.classes)
+        return stopButtonClasses.isSubset(of: classes) || indicatorStopClasses.isSubset(of: classes)
     }
 
     public static func looksLikeStopButton(_ candidate: StopButtonCandidate) -> Bool {
-        hasStopButtonClasses(candidate.button)
-            && !candidate.button.hasName
+        guard !candidate.button.hasName else { return false }
+        let classes = Set(candidate.button.classes)
+        let inTranscriptPill = stopButtonClasses.isSubset(of: classes)
             && candidate.siblingClasses.contains(transcriptPillClass)
+        let inIndicator = indicatorStopClasses.isSubset(of: classes)
+            && indicatorClasses.isSubset(of: candidate.siblingClasses)
+        return inTranscriptPill || inIndicator
     }
 
     /// Returns the index of the button to press, or nil when there is no single unambiguous match.

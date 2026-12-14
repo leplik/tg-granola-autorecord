@@ -2,7 +2,7 @@
 
 Granola has no public API for starting or stopping a recording. This app uses four undocumented parts of the Granola desktop app. Each can change in any Granola update, so this page records what each one is, where it was found, and how to check it again.
 
-Checked against Granola **7.786.3** (Electron 45.2.3, Chromium 156). That version is stored as `Granola.testedVersion`, and `doctor` warns when a newer Granola is installed.
+Checked against Granola **7.934.1** (Electron 45.6.1, Chromium 156). That version is stored as `Granola.testedVersion`, and `doctor` warns when a newer Granola is installed.
 
 ## How to inspect a Granola build
 
@@ -47,15 +47,25 @@ Granola acts on it only when both hold:
 
 ## 4. Stopping, route 2: the stop button
 
-The stop button in the note view is icon-only. Its "Stop transcript" text is a hover tooltip, so it has no accessible name. The app finds it structurally:
+Since Granola 7.934 the stop button is in one of two places. Which one depends on the page in Granola's window:
+
+| Window shows | Stop button | How the app finds it |
+|---|---|---|
+| The recorded note | The meeting control in the note header. It is icon-only, but its `aria-label` is "Stop transcription". | Chromium exposes the `aria-label` as `AXDescription`. The app looks for a button with exactly this name. |
+| Any other page | The floating recording indicator with the note title. Its stop button has no name. | The app looks for an `AXButton` whose `AXDOMClassList` contains `size-6`, `rounded-full`, `text-white/80` and `hover:text-white`, next to siblings with `bg-surface-tooltip` (the indicator's background) and `text-ink-secondary-strong-inverse-static` (the note title). |
+
+Granola shows the indicator only while the window is not on the recorded note, so only one of the two buttons exists at a time. The indicator's stop also deletes the note if it is empty. This is Granola's own behaviour.
+
+The app also keeps the matcher for Granola before 7.934. There the button in the note view is an icon-only half of the transcript pill, with "Stop transcript" only in a hover tooltip:
 
 - It sets `AXManualAccessibility` on Granola, which makes Electron build its web accessibility tree.
 - It looks for an `AXButton` whose `AXDOMClassList` contains `min-w-10`, `pr-[3px]` and `pl-0`, next to a sibling with `min-w-[48px]`, which is the transcript pill with the waveform.
 - The button must have no name. Resume, Start now and Retry take the same place in the pill and have the same classes, but they show text.
-- It presses only when exactly one button matches. An explicit "Stop transcript" or "Stop transcribing" label wins if Granola ever adds one.
 
-- **Where:** the renderer component with `` "data-testid":`stop-transcript-button` ``.
-- **Check:** start a recording, then run `tg-granola-autorecord ax-dump`. The matching button is marked with `=>`, and `actions` shows whether it accepts presses.
+The app presses only when exactly one button matches. A button named exactly "Stop transcription", "Stop transcript" or "Stop transcribing" wins over a match by classes.
+
+- **Where:** in the renderer, the meeting control has `` stopTestId:`stop-transcript-button` `` and the literal `` `Stop transcription` ``. The indicator is the component that calls `` `user_stopped_from_indicator` ``. The minified names change with every build, so search for the string literals.
+- **Check:** start a recording, then run `tg-granola-autorecord ax-dump` once on the note and once on another page. The matching button is marked with `=>`, and `actions` shows whether it accepts presses.
 
 ### When Granola ignores the press
 
